@@ -1,0 +1,39 @@
+let token = "";
+let pending: Promise<boolean> | null = null;
+
+const post = (path: string, body?: unknown) =>
+  fetch(`/api${path}`, {
+    method: "POST",
+    headers: body ? { "Content-Type": "application/json" } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+
+// Only one refresh at a time (even across tabs): a reused refresh token ends the session.
+export function refresh() {
+  pending ??= navigator.locks
+    .request("refresh", async () => {
+      const res = await post("/auth/web/refresh");
+      token = res.ok ? (await res.json()).accessToken : "";
+      return res.ok;
+    })
+    .finally(() => (pending = null));
+  return pending;
+}
+
+export async function login(email: string, password: string) {
+  const res = await post("/auth/web/login", { email, password });
+  if (!res.ok) throw new Error("Wrong email or password.");
+  token = (await res.json()).accessToken;
+}
+
+export async function logout() {
+  await post("/auth/web/logout");
+  token = "";
+}
+
+export async function api<T>(path: string, method = "GET", retry = true): Promise<T> {
+  const res = await fetch(`/api${path}`, { method, headers: { Authorization: `Bearer ${token}` } });
+  if (res.status === 401 && retry && (await refresh())) return api<T>(path, method, false);
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "Request failed. Try again.");
+  return res.json();
+}
