@@ -51,3 +51,15 @@ export const auditLogs = pgTable("audit_logs", {
   expenseId: uuid("expense_id").references(() => expenses.id),
   createdAt: createdAt(),
 });
+
+export const refreshTokens = pgTable("refresh_tokens", {
+  id: id(),
+  userId: uuid("user_id").notNull().references(() => users.id),
+  organizationId: uuid("organization_id").notNull().references(() => organizations.id),
+  familyId: uuid("family_id").notNull(),
+  tokenHash: text("token_hash").notNull().unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  createdAt: createdAt(),
+});

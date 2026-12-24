@@ -1,4 +1,3 @@
-// packages/shared/src/index.ts
 import { z } from "zod";
 
 export const createExpenseSchema = z.object({
@@ -8,3 +7,20 @@ export const createExpenseSchema = z.object({
   spentOn: z.iso.date(),
 });
 export type CreateExpense = z.infer<typeof createExpenseSchema>;
+
+const email = z.email();
+const password = z.string().min(8).max(128);
+
+export const signupSchema = z.object({
+  organizationName: z.string().min(2).max(100),
+  email,
+  password,
+});
+export const loginSchema = z.object({ email, password });
+export const refreshSchema = z.object({ refreshToken: z.string().min(1) });
+export const addMemberSchema = z.object({
+  email,
+  password,
+  role: z.enum(["manager", "employee"]),
+});
+export type Role = "admin" | "manager" | "employee";

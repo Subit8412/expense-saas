@@ -8,6 +8,13 @@
       "when": 1798098484378,
       "tag": "0000_supreme_joshua_kane",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798098975728,
+      "tag": "0001_illegal_puff_adder",
+      "breakpoints": true
     }
   ]
 }
