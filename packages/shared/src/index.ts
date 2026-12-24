@@ -24,3 +24,8 @@ export const addMemberSchema = z.object({
   role: z.enum(["manager", "employee"]),
 });
 export type Role = "admin" | "manager" | "employee";
+
+export const expenseStatuses = ["draft", "submitted", "approved", "rejected", "reimbursed"] as const;
+export type ExpenseStatus = (typeof expenseStatuses)[number];
+export const listExpensesSchema = z.object({ status: z.enum(expenseStatuses).optional() });
+export const idSchema = z.uuid();
