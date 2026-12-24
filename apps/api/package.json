@@ -1,0 +1,16 @@
+{
+    "name": "api",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "tsx watch src/server.ts"
+    },
+    "dependencies": {
+        "@repo/shared": "workspace:*",
+        "fastify": "^5.12.10"
+    },
+    "devDependencies": {
+        "@types/node": "^26.6.12",
+        "tsx": "^4.23.16"
+    }
+}
