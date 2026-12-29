@@ -3,7 +3,7 @@ import { expenseStatuses, type ExpenseStatus, type Role } from "@repo/shared";
 import { api, login, logout, refresh } from "./api";
 
 type Me = { userId: string; role: Role };
-type Expense = { id: string; submitterId: string; vendor: string; amountMinor: number; currency: string; spentOn: string; status: ExpenseStatus };
+type Expense = { id: string; submitterId: string; vendor: string; amountMinor: number; currency: string; spentOn: string; status: ExpenseStatus; receiptKey: string | null };
 type Log = { id: string; actorId: string; action: string; createdAt: string };
 
 function money(minor: number, currency: string) {
@@ -16,6 +16,11 @@ const stamp: Record<ExpenseStatus, string> = {
 };
 const primary = "bg-green text-white px-3 py-1.5 rounded-sm font-medium";
 const plain = "border border-rule px-3 py-1.5 rounded-sm";
+async function openReceipt(id: string) {
+  const tab = window.open(); // opened first so the browser does not block it
+  const { url } = await api<{ url: string }>(`/expenses/${id}/receipt-url`);
+  if (tab) tab.location.href = url;
+}
 
 export default function App() {
   const [me, setMe] = useState<Me | null>();
@@ -115,7 +120,7 @@ function Dashboard({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
         <ul>
           {logs.map((l) => (
             <li key={l.id} className="border-b border-rule py-3">
-              {who(l.actorId)} {l.action.replace("expense.", "")} an expense, {new Date(l.createdAt).toLocaleString()}
+              {who(l.actorId)} {l.action.replace("expense.", "").replace("receipt_added", "attached a receipt to")} an expense, {new Date(l.createdAt).toLocaleString()}
             </li>
           ))}
         </ul>
@@ -132,7 +137,7 @@ function Dashboard({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
                 {items.map((x) => (
                   <tr key={x.id}>
                     <td>{x.spentOn}</td>
-                    <td className="font-medium">{x.vendor}</td>
+                    <td className="font-medium">{x.vendor}{x.receiptKey && <button className="block text-sm text-green underline" onClick={() => openReceipt(x.id)}>View receipt</button>}</td>
                     <td>{who(x.submitterId)}</td>
                     <td className="!text-right font-bold">{money(x.amountMinor, x.currency)}</td>
                     <td><span className={`inline-block -rotate-2 border-2 border-current px-2 text-sm font-bold ${stamp[x.status]}`}>{x.status}</span></td>

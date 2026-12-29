@@ -8,7 +8,7 @@ import type { Auth } from "../auth/tokens.js";
 
 // Every query goes through this: own organization only.
 // Employees see their own expenses. Reviewers also see others, except drafts.
-const visible = ({ organizationId, userId, role }: Auth) =>
+export const visible = ({ organizationId, userId, role }: Auth) =>
   and(
     eq(expenses.organizationId, organizationId),
     role === "employee"

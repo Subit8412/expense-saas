@@ -29,3 +29,6 @@ export const expenseStatuses = ["draft", "submitted", "approved", "rejected", "r
 export type ExpenseStatus = (typeof expenseStatuses)[number];
 export const listExpensesSchema = z.object({ status: z.enum(expenseStatuses).optional() });
 export const idSchema = z.uuid();
+
+export const receiptUploadSchema = z.object({ size: z.number().int().positive().max(5_000_000) });
+export const receiptConfirmSchema = z.object({ key: z.string().max(200) });

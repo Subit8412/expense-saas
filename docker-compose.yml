@@ -8,5 +8,16 @@ services:
       - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+  storage:
+    image: chrislusf/seaweedfs:4.55
+    environment:
+      AWS_ACCESS_KEY_ID: localdev
+      AWS_SECRET_ACCESS_KEY: localdevsecret
+      S3_BUCKET: receipts
+    ports:
+      - "8333:8333"
+    volumes:
+      - weeddata:/data
 volumes:
   pgdata:
+  weeddata:
