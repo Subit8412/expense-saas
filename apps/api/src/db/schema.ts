@@ -8,7 +8,7 @@ const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull(
 
 export const organizations = pgTable("organizations", {
   id: id(),
-  name: text().notNull(),
+  name: text().notNull(), plan: text().notNull().default("free"),
   createdAt: createdAt(),
 });
 
@@ -63,3 +63,4 @@ export const refreshTokens = pgTable("refresh_tokens", {
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
   createdAt: createdAt(),
 });
+export const billingEvents = pgTable("billing_events", { id: text().primaryKey(), createdAt: createdAt() });

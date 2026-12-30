@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { expenseStatuses, type ExpenseStatus, type Role } from "@repo/shared";
-import { api, login, logout, refresh } from "./api"; import Analytics from "./Analytics";
+import { api, login, logout, refresh } from "./api"; import Analytics from "./Analytics"; import Billing from "./Billing";
 
 type Me = { userId: string; role: Role };
 type Expense = { id: string; submitterId: string; vendor: string; amountMinor: number; currency: string; spentOn: string; status: ExpenseStatus; receiptKey: string | null; ocrResult: { amount: number | null } | null };
@@ -113,7 +113,7 @@ function Dashboard({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
           </button>
         )}
         {reviewer && <button className={plain} onClick={() => setView(view === "reports" ? "expenses" : "reports")}>{view === "reports" ? "Show expenses" : "Reports"}</button>} <button className={plain} onClick={onSignOut}>Sign out</button>
-      </header>
+      </header>{me.role === "admin" && <Billing />}
       <p role="alert" className="text-red">{error}</p>
 
       {view === "reports" ? <Analytics /> : view === "audit" ? (

@@ -7,7 +7,7 @@ import { idSchema, receiptConfirmSchema, receiptUploadSchema } from "@repo/share
 import { db } from "./db/client.js";
 import { auditLogs, expenses } from "./db/schema.js";
 import { requireAuth } from "./auth/guards.js";
-import { visible } from "./expenses/routes.js"; import { enqueueReceipt } from "./ocr.js";
+import { visible } from "./expenses/routes.js"; import { enqueueReceipt } from "./ocr.js"; import { scanLimitReached } from "./billing.js";
 
 const Bucket = "receipts";
 
@@ -55,7 +55,7 @@ export async function receiptRoutes(app: FastifyInstance) {
     if (!body.success) return reply.code(400).send(body.error.issues);
     const expense = await findExpense(req);
     if (!expense || expense.submitterId !== req.auth.userId) return reply.code(404).send({ error: "Not found" });
-    const { key } = body.data;
+    if (await scanLimitReached(req.auth.organizationId)) return reply.code(402).send({ error: "Free scan limit reached" }); const { key } = body.data;
     if (!key.startsWith(`${expense.organizationId}/${expense.id}/`)) return reply.code(400).send({ error: "Wrong file" });
 
     // Never trust the client: check that the file really arrived.

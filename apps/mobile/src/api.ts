@@ -52,6 +52,6 @@ export async function signIn(email: string, password: string) {
 export async function api<T>(path: string, method = "GET", body?: unknown): Promise<T> {
   let res = await send(path, method, body);
   if (res.status === 401 && (await refresh())) res = await send(path, method, body);
-  if (!res.ok) throw new Error("Request failed. Pull to refresh, or sign in again.");
+  if (res.status === 402) throw new Error("Free scan limit reached. Ask your admin to upgrade."); if (!res.ok) throw new Error("Request failed. Pull to refresh, or sign in again.");
   return res.json();
 }
