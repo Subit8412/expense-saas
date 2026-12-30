@@ -7,7 +7,7 @@ import { idSchema, receiptConfirmSchema, receiptUploadSchema } from "@repo/share
 import { db } from "./db/client.js";
 import { auditLogs, expenses } from "./db/schema.js";
 import { requireAuth } from "./auth/guards.js";
-import { visible } from "./expenses/routes.js";
+import { visible } from "./expenses/routes.js"; import { enqueueReceipt } from "./ocr.js";
 
 const Bucket = "receipts";
 
@@ -63,7 +63,7 @@ export async function receiptRoutes(app: FastifyInstance) {
     if (!head || (head.ContentLength ?? 0) > 5_000_000) return reply.code(400).send({ error: "Upload not found" });
 
     const saved = await db.transaction(async (tx) => {
-      const [updated] = await tx.update(expenses).set({ receiptKey: key })
+      const [updated] = await tx.update(expenses).set({ receiptKey: key, ocrStatus: "pending", ocrResult: null })
         .where(and(eq(expenses.id, expense.id), eq(expenses.status, "draft"))).returning();
       if (updated) await tx.insert(auditLogs).values({
         organizationId: expense.organizationId, actorId: req.auth.userId,
@@ -71,7 +71,7 @@ export async function receiptRoutes(app: FastifyInstance) {
       });
       return updated;
     });
-    return saved ?? reply.code(409).send({ error: "Expense must be draft" });
+    if (saved) await enqueueReceipt(saved.id); return saved ?? reply.code(409).send({ error: "Expense must be draft" });
   });
 
   app.get("/expenses/:id/receipt-url", options, async (req, reply) => {

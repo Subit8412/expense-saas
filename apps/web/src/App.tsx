@@ -3,7 +3,7 @@ import { expenseStatuses, type ExpenseStatus, type Role } from "@repo/shared";
 import { api, login, logout, refresh } from "./api";
 
 type Me = { userId: string; role: Role };
-type Expense = { id: string; submitterId: string; vendor: string; amountMinor: number; currency: string; spentOn: string; status: ExpenseStatus; receiptKey: string | null };
+type Expense = { id: string; submitterId: string; vendor: string; amountMinor: number; currency: string; spentOn: string; status: ExpenseStatus; receiptKey: string | null; ocrResult: { amount: number | null } | null };
 type Log = { id: string; actorId: string; action: string; createdAt: string };
 
 function money(minor: number, currency: string) {
@@ -139,7 +139,7 @@ function Dashboard({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
                     <td>{x.spentOn}</td>
                     <td className="font-medium">{x.vendor}{x.receiptKey && <button className="block text-sm text-green underline" onClick={() => openReceipt(x.id)}>View receipt</button>}</td>
                     <td>{who(x.submitterId)}</td>
-                    <td className="!text-right font-bold">{money(x.amountMinor, x.currency)}</td>
+                    <td className="!text-right font-bold">{money(x.amountMinor, x.currency)}{x.ocrResult?.amount != null && Math.round(x.ocrResult.amount * 100) !== x.amountMinor && <span className="block text-sm text-red">Receipt reads {x.ocrResult.amount}</span>}</td>
                     <td><span className={`inline-block -rotate-2 border-2 border-current px-2 text-sm font-bold ${stamp[x.status]}`}>{x.status}</span></td>
                     <td>{actions(x)}</td>
                   </tr>

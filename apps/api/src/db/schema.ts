@@ -1,4 +1,4 @@
-import { pgTable, pgEnum, uuid, text, integer, date, timestamp, primaryKey, foreignKey } from "drizzle-orm/pg-core";
+import { pgTable, pgEnum, uuid, text, integer, date, timestamp, primaryKey, foreignKey, jsonb } from "drizzle-orm/pg-core";
 
 export const role = pgEnum("role", ["admin", "manager", "employee"]);
 export const status = pgEnum("expense_status", ["draft", "submitted", "approved", "rejected", "reimbursed"]);
@@ -33,7 +33,7 @@ export const expenses = pgTable("expenses", {
   amountMinor: integer("amount_minor").notNull(),
   currency: text().notNull(),
   spentOn: date("spent_on").notNull(),
-  status: status().notNull().default("draft"), receiptKey: text("receipt_key"),
+  status: status().notNull().default("draft"), receiptKey: text("receipt_key"), ocrStatus: text("ocr_status"), ocrResult: jsonb("ocr_result"),
   createdAt: createdAt(),
 }, (t) => [
   // the submitter must belong to this organization

@@ -32,3 +32,12 @@ export const idSchema = z.uuid();
 
 export const receiptUploadSchema = z.object({ size: z.number().int().positive().max(5_000_000) });
 export const receiptConfirmSchema = z.object({ key: z.string().max(200) });
+
+// What the AI reads from a receipt. A bad field becomes null instead of failing everything.
+export const receiptDataSchema = z.object({
+  vendor: z.string().min(1).max(200).nullable().catch(null),
+  amount: z.number().positive().max(10_000_000).nullable().catch(null),
+  currency: z.string().length(3).nullable().catch(null),
+  date: z.iso.date().nullable().catch(null),
+});
+export type ReceiptData = z.infer<typeof receiptDataSchema>;

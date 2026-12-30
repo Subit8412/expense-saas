@@ -1,13 +1,16 @@
-import { createExpenseSchema, type ExpenseStatus } from "@repo/shared";
+import { createExpenseSchema, type ExpenseStatus, type ReceiptData } from "@repo/shared";
+import { File } from "expo-file-system";
+import { fetch as expoFetch } from "expo/fetch";
+import * as ImagePicker from "expo-image-picker";
 import { useCallback, useEffect, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api, refresh, signIn, signOut } from "../api";
-import { File } from "expo-file-system";
-import { fetch as expoFetch } from "expo/fetch";
-import * as ImagePicker from "expo-image-picker";
 
-type Expense = { id: string; vendor: string; amountMinor: number; currency: string; spentOn: string; status: ExpenseStatus };
+type Expense = {
+  id: string; vendor: string; amountMinor: number; currency: string; spentOn: string;
+  status: ExpenseStatus; ocrStatus: string | null; ocrResult: ReceiptData | null;
+};
 
 const today = () => new Date().toLocaleDateString("en-CA");
 
@@ -25,34 +28,18 @@ export default function Home() {
   const [password, setPassword] = useState("");
   const [vendor, setVendor] = useState("");
   const [amount, setAmount] = useState("");
+  const [currency, setCurrency] = useState("NPR");
   const [spentOn, setSpentOn] = useState(today);
+  const [draftId, setDraftId] = useState<string>();
   const [items, setItems] = useState<Expense[]>([]);
-  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [photo, setPhoto] = useState<string>();
 
-  const takePhoto = () => run(async () => {
-    const permission = await ImagePicker.requestCameraPermissionsAsync();
-    if (!permission.granted) throw new Error("Allow camera access to photograph receipts.");
-    const result = await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.4 });
-    if (!result.canceled) setPhoto(result.assets[0].uri);
-  });
-
-  // The photo goes straight to storage; the API only signs and verifies.
-  async function upload(id: string, uri: string) {
-    const file = new File(uri);
-    const { url, key } = await api<{ url: string; key: string }>(`/expenses/${id}/receipt-url`, "POST", { size: file.size });
-    const res = await expoFetch(url, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: file });
-    if (!res.ok) throw new Error("Photo upload failed. The expense was saved as a draft.");
-    await api(`/expenses/${id}/receipt`, "POST", { key });
-  }
-
-  // Runs one action at a time and shows any error.
   async function run(action: () => Promise<void>) {
     if (busy) return;
     setBusy(true);
-    setError("");
-    try { await action(); } catch (e) { setError((e as Error).message); }
+    setMessage("");
+    try { await action(); } catch (e) { setMessage((e as Error).message); }
     setBusy(false);
   }
   const load = useCallback(async () => {
@@ -60,24 +47,60 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    refresh().then(setSignedIn).catch((e) => { setError(e.message); setSignedIn(false); });
+    refresh().then(setSignedIn).catch((e) => { setMessage(e.message); setSignedIn(false); });
   }, []);
   useEffect(() => {
-    if (signedIn) load().catch((e) => setError(e.message));
+    if (signedIn) load().catch((e) => setMessage(e.message));
   }, [signedIn, load]);
 
-  const add = () => run(async () => {
+  // Fill the form from a draft, preferring what was read from the receipt.
+  function edit(x: Expense) {
+    const read = x.ocrResult;
+    const unread = x.vendor === "New receipt";
+    setDraftId(x.id);
+    setVendor(read?.vendor ?? (unread ? "" : x.vendor));
+    setAmount(read?.amount?.toFixed(2) ?? (unread ? "" : (x.amountMinor / 100).toFixed(2)));
+    setCurrency(read?.currency ?? x.currency);
+    setSpentOn(read?.date ?? x.spentOn);
+    setMessage(read ? "Check these details, then submit." : "Type the details, then submit.");
+  }
+
+  const scan = () => run(async () => {
+    const permission = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permission.granted) throw new Error("Allow camera access to photograph receipts.");
+    const photo = await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.4 });
+    if (photo.canceled) return;
+    setMessage("Reading receipt...");
+
+    let draft = await api<Expense>("/expenses", "POST", { vendor: "New receipt", amountMinor: 1, currency, spentOn: today() });
+    const file = new File(photo.assets[0].uri);
+    const { url, key } = await api<{ url: string; key: string }>(`/expenses/${draft.id}/receipt-url`, "POST", { size: file.size });
+    const res = await expoFetch(url, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: file });
+    if (!res.ok) throw new Error("Photo upload failed. Try again.");
+    draft = await api<Expense>(`/expenses/${draft.id}/receipt`, "POST", { key });
+
+    for (let i = 0; i < 20 && draft.ocrStatus === "pending"; i++) {
+      await new Promise((done) => setTimeout(done, 1500));
+      draft = await api<Expense>(`/expenses/${draft.id}`);
+    }
+    edit(draft);
+    await load();
+  });
+
+  const submit = () => run(async () => {
     const parsed = createExpenseSchema.safeParse({
       vendor: vendor.trim(),
       amountMinor: /^\d+(\.\d{1,2})?$/.test(amount) ? Math.round(Number(amount) * 100) : 0,
-      currency: "USD",
+      currency,
       spentOn,
     });
     if (!parsed.success) throw new Error("Enter a vendor, an amount like 12.50 and a date like 2026-12-24.");
-    const created = await api<Expense>("/expenses", "POST", parsed.data);
+    const saved = await api<Expense>(draftId ? `/expenses/${draftId}` : "/expenses", draftId ? "PUT" : "POST", parsed.data);
+    setDraftId(undefined);
     setVendor("");
-    setAmount(""); setPhoto(undefined); if (photo) await upload(created.id, photo).catch(async (e) => { await load(); throw e; });
-    await api(`/expenses/${created.id}/submit`, "POST").finally(load);
+    setAmount("");
+    setSpentOn(today());
+    await api(`/expenses/${saved.id}/submit`, "POST").finally(load);
   });
 
   if (signedIn === undefined) return <SafeAreaView style={s.screen}><Text>Loading...</Text></SafeAreaView>;
@@ -92,7 +115,7 @@ export default function Home() {
           await signIn(email.trim(), password);
           setSignedIn(true);
         })} />
-        <Text style={s.error}>{error}</Text>
+        <Text style={s.message}>{message}</Text>
       </SafeAreaView>
     );
 
@@ -107,31 +130,28 @@ export default function Home() {
         ListHeaderComponent={
           <View style={s.form}>
             <Text style={s.title}>My expenses</Text>
+            <Button title="Scan receipt" onPress={scan} />
             <TextInput style={s.input} placeholder="Vendor" value={vendor} onChangeText={setVendor} />
-            <TextInput style={s.input} placeholder="Amount (USD)" keyboardType="decimal-pad" value={amount} onChangeText={setAmount} />
+            <TextInput style={s.input} placeholder="Amount" keyboardType="decimal-pad" value={amount} onChangeText={setAmount} />
+            <Button title={`Currency: ${currency} (tap to change)`} onPress={() => setCurrency(currency === "NPR" ? "USD" : "NPR")} />
             <TextInput style={s.input} placeholder="Date (YYYY-MM-DD)" value={spentOn} onChangeText={setSpentOn} />
-            <Button title={photo ? "Receipt added. Retake" : "Photograph receipt"} onPress={takePhoto} />
-            <Button title={busy ? "Please wait..." : "Submit expense"} onPress={add} />
-            <Text style={s.error}>{error}</Text>
+            <Button title={busy ? "Please wait..." : "Submit expense"} onPress={submit} />
+            <Text style={s.message}>{message}</Text>
           </View>
         }
-        ListEmptyComponent={<Text>No expenses yet. Add your first one above.</Text>}
+        ListEmptyComponent={<Text>No expenses yet. Scan your first receipt above.</Text>}
         ListFooterComponent={<Button title="Sign out" onPress={() => run(async () => {
           await signOut();
           setItems([]);
+          setDraftId(undefined);
           setSignedIn(false);
         })} />}
         renderItem={({ item }) => (
           <View style={s.row}>
             <View style={{ flex: 1 }}>
               <Text style={s.vendor}>{item.vendor}</Text>
-              <Text style={s.meta}>{item.spentOn}, {item.status}</Text>
-              {item.status === "draft" && (
-                <Button title="Submit" onPress={() => run(async () => {
-                  await api(`/expenses/${item.id}/submit`, "POST");
-                  await load();
-                })} />
-              )}
+              <Text>{item.spentOn}, {item.status}</Text>
+              {item.status === "draft" && <Button title="Finish" onPress={() => edit(item)} />}
             </View>
             <Text style={s.vendor}>{item.currency} {(item.amountMinor / 100).toFixed(2)}</Text>
           </View>
@@ -148,8 +168,7 @@ const s = StyleSheet.create({
   input: { borderWidth: 1, borderColor: "#c9d8d2", backgroundColor: "#fff", color: "#13272f", padding: 12, borderRadius: 4 },
   button: { backgroundColor: "#0e5e4c", padding: 14, borderRadius: 4, alignItems: "center", marginVertical: 4 },
   buttonText: { color: "#fff", fontWeight: "700" },
-  error: { color: "#a23b2a" },
+  message: { color: "#a23b2a" },
   row: { flexDirection: "row", paddingVertical: 14, borderBottomWidth: 1, borderColor: "#c9d8d2", gap: 12 },
   vendor: { fontSize: 16, fontWeight: "600", color: "#13272f" },
-  meta: { color: "#4d646c" },
 });
