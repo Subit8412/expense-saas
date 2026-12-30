@@ -1,4 +1,4 @@
-import { createExpenseSchema, type ExpenseStatus, type ReceiptData } from "@repo/shared";
+import { categories, createExpenseSchema, type ExpenseStatus, type ReceiptData } from "@repo/shared";
 import { File } from "expo-file-system";
 import { fetch as expoFetch } from "expo/fetch";
 import * as ImagePicker from "expo-image-picker";
@@ -9,7 +9,7 @@ import { api, refresh, signIn, signOut } from "../api";
 
 type Expense = {
   id: string; vendor: string; amountMinor: number; currency: string; spentOn: string;
-  status: ExpenseStatus; ocrStatus: string | null; ocrResult: ReceiptData | null;
+  status: ExpenseStatus; category: (typeof categories)[number]; ocrStatus: string | null; ocrResult: ReceiptData | null;
 };
 
 const today = () => new Date().toLocaleDateString("en-CA");
@@ -28,7 +28,7 @@ export default function Home() {
   const [password, setPassword] = useState("");
   const [vendor, setVendor] = useState("");
   const [amount, setAmount] = useState("");
-  const [currency, setCurrency] = useState("NPR");
+  const [currency, setCurrency] = useState("NPR"); const [category, setCategory] = useState<(typeof categories)[number]>("other");
   const [spentOn, setSpentOn] = useState(today);
   const [draftId, setDraftId] = useState<string>();
   const [items, setItems] = useState<Expense[]>([]);
@@ -57,7 +57,7 @@ export default function Home() {
   function edit(x: Expense) {
     const read = x.ocrResult;
     const unread = x.vendor === "New receipt";
-    setDraftId(x.id);
+    setDraftId(x.id); setCategory(x.category);
     setVendor(read?.vendor ?? (unread ? "" : x.vendor));
     setAmount(read?.amount?.toFixed(2) ?? (unread ? "" : (x.amountMinor / 100).toFixed(2)));
     setCurrency(read?.currency ?? x.currency);
@@ -88,7 +88,7 @@ export default function Home() {
   });
 
   const submit = () => run(async () => {
-    const parsed = createExpenseSchema.safeParse({
+    const parsed = createExpenseSchema.safeParse({ category,
       vendor: vendor.trim(),
       amountMinor: /^\d+(\.\d{1,2})?$/.test(amount) ? Math.round(Number(amount) * 100) : 0,
       currency,
@@ -134,7 +134,7 @@ export default function Home() {
             <TextInput style={s.input} placeholder="Vendor" value={vendor} onChangeText={setVendor} />
             <TextInput style={s.input} placeholder="Amount" keyboardType="decimal-pad" value={amount} onChangeText={setAmount} />
             <Button title={`Currency: ${currency} (tap to change)`} onPress={() => setCurrency(currency === "NPR" ? "USD" : "NPR")} />
-            <TextInput style={s.input} placeholder="Date (YYYY-MM-DD)" value={spentOn} onChangeText={setSpentOn} />
+            <Button title={`Category: ${category} (tap to change)`} onPress={() => setCategory(categories[(categories.indexOf(category) + 1) % categories.length])} /><TextInput style={s.input} placeholder="Date (YYYY-MM-DD)" value={spentOn} onChangeText={setSpentOn} />
             <Button title={busy ? "Please wait..." : "Submit expense"} onPress={submit} />
             <Text style={s.message}>{message}</Text>
           </View>

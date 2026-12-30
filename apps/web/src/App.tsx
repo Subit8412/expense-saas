@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { expenseStatuses, type ExpenseStatus, type Role } from "@repo/shared";
-import { api, login, logout, refresh } from "./api";
+import { api, login, logout, refresh } from "./api"; import Analytics from "./Analytics";
 
 type Me = { userId: string; role: Role };
 type Expense = { id: string; submitterId: string; vendor: string; amountMinor: number; currency: string; spentOn: string; status: ExpenseStatus; receiptKey: string | null; ocrResult: { amount: number | null } | null };
-type Log = { id: string; actorId: string; action: string; createdAt: string };
+type Log = { id: string; text: string; createdAt: string };
 
 function money(minor: number, currency: string) {
   const f = new Intl.NumberFormat("en-US", { style: "currency", currency });
@@ -59,7 +59,7 @@ export default function App() {
 
 function Dashboard({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   const reviewer = me.role !== "employee";
-  const [view, setView] = useState<"expenses" | "audit">("expenses");
+  const [view, setView] = useState<"expenses" | "audit" | "reports">("expenses");
   const [status, setStatus] = useState("");
   const [items, setItems] = useState<Expense[]>([]);
   const [logs, setLogs] = useState<Log[]>([]);
@@ -68,7 +68,7 @@ function Dashboard({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
 
   const load = useCallback(async () => {
     try {
-      if (view === "audit") setLogs((await api<{ items: Log[] }>("/audit-logs")).items);
+      if (view === "audit") setLogs((await api<{ items: Log[] }>("/activity")).items);
       else setItems((await api<{ items: Expense[] }>(`/expenses${status ? `?status=${status}` : ""}`)).items);
     } catch (err) {
       setError((err as Error).message);
@@ -106,21 +106,21 @@ function Dashboard({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   return (
     <div className="mx-auto max-w-5xl px-4 py-6">
       <header className="flex flex-wrap items-center gap-4 border-b-2 border-ink pb-3">
-        <h1 className="mr-auto text-2xl font-bold">{view === "audit" ? "Audit log" : "Expenses"}</h1>
+        <h1 className="mr-auto text-2xl font-bold">{view === "audit" ? "Audit log" : view === "reports" ? "Reports" : "Expenses"}</h1>
         {reviewer && (
           <button className={plain} onClick={() => setView(view === "audit" ? "expenses" : "audit")}>
             {view === "audit" ? "Show expenses" : "Show audit log"}
           </button>
         )}
-        <button className={plain} onClick={onSignOut}>Sign out</button>
+        {reviewer && <button className={plain} onClick={() => setView(view === "reports" ? "expenses" : "reports")}>{view === "reports" ? "Show expenses" : "Reports"}</button>} <button className={plain} onClick={onSignOut}>Sign out</button>
       </header>
       <p role="alert" className="text-red">{error}</p>
 
-      {view === "audit" ? (
+      {view === "reports" ? <Analytics /> : view === "audit" ? (
         <ul>
           {logs.map((l) => (
             <li key={l.id} className="border-b border-rule py-3">
-              {who(l.actorId)} {l.action.replace("expense.", "").replace("receipt_added", "attached a receipt to")} an expense, {new Date(l.createdAt).toLocaleString()}
+              {l.text}, {new Date(l.createdAt).toLocaleString()}
             </li>
           ))}
         </ul>

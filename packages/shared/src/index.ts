@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const createExpenseSchema = z.object({
+export const categories = ["travel", "meals", "software", "office", "other"] as const; export const createExpenseSchema = z.object({ category: z.enum(categories).default("other"),
   vendor: z.string().min(1),
   amountMinor: z.number().int().positive(), // 4500 = $45.00
   currency: z.string().length(3),
@@ -41,3 +41,4 @@ export const receiptDataSchema = z.object({
   date: z.iso.date().nullable().catch(null),
 });
 export type ReceiptData = z.infer<typeof receiptDataSchema>;
+export const reportSchema = z.object({ from: z.iso.date().optional(), to: z.iso.date().optional(), category: z.enum(categories).optional() });

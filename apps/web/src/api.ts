@@ -37,3 +37,14 @@ export async function api<T>(path: string, method = "GET", retry = true): Promis
   if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "Request failed. Try again.");
   return res.json();
 }
+
+export async function downloadCsv(query: string) {
+  await api("/me"); // refreshes the access token if it expired
+  const res = await fetch(`/api/expenses/export.csv?${query}`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) throw new Error("Export failed.");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await res.blob());
+  link.download = "expenses.csv";
+  link.click();
+  URL.revokeObjectURL(link.href);
+}

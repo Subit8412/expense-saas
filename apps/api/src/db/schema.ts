@@ -33,7 +33,7 @@ export const expenses = pgTable("expenses", {
   amountMinor: integer("amount_minor").notNull(),
   currency: text().notNull(),
   spentOn: date("spent_on").notNull(),
-  status: status().notNull().default("draft"), receiptKey: text("receipt_key"), ocrStatus: text("ocr_status"), ocrResult: jsonb("ocr_result"),
+  status: status().notNull().default("draft"), category: text().notNull().default("other"), receiptKey: text("receipt_key"), ocrStatus: text("ocr_status"), ocrResult: jsonb("ocr_result"),
   createdAt: createdAt(),
 }, (t) => [
   // the submitter must belong to this organization
