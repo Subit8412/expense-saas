@@ -1,15 +1,22 @@
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
 
 @theme {
   --font-sans: "IBM Plex Sans", system-ui, sans-serif;
   --color-paper: #f7f9f8;
   --color-ink: #13272f;
-  --color-rule: #c9d8d2;
+  --color-muted: #52666d;
+  --color-rule: #d3e0da;
   --color-green: #0e5e4c;
+  --color-tint: #e8f1ed;
   --color-red: #a23b2a;
 }
-body { @apply bg-paper text-ink font-sans; }
-button { @apply cursor-pointer; }
-input, select { @apply border border-rule bg-white px-3 py-2 rounded-sm; }
-th, td { @apply py-3 pr-4 text-left align-middle border-b border-rule; }
+@layer base {
+  body { @apply bg-paper text-ink font-sans antialiased; }
+  button:not(:disabled) { @apply cursor-pointer; }
+  input, select { @apply border border-rule bg-white px-3 py-2 rounded-md; }
+  th { @apply text-sm font-medium text-muted; }
+  th, td { @apply py-3 px-3 text-left align-middle border-b border-rule; }
+  :focus-visible { outline: 2px solid var(--color-green); outline-offset: 2px; }
+}
+dialog::backdrop { background: rgb(19 39 47 / 0.4); }
