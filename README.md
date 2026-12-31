@@ -10,6 +10,13 @@ Multi-tenant expense approval. Employees photograph receipts on their phone, a b
 | --- | --- | --- |
 | ![Sign in page](docs/screenshots/Login.PNG) | ![Reports page](docs/screenshots/Reports.PNG) | ![Activity log](docs/screenshots/Activity.PNG)  |
 
+### Mobile app
+
+<p>
+  <img src="docs/screenshots/Mobile.jpg" alt="Mobile app" width="280">
+  <img src="docs/screenshots/Mobile1.jpg" alt="Mobile app, second screen" width="280">
+</p>
+
 ## Features
 
 - Admin, manager and employee roles inside separate organizations
