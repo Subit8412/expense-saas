@@ -4,11 +4,11 @@
 
 Multi-tenant expense approval. Employees photograph receipts on their phone, a background job reads them, and managers approve and track reimbursement on the web.
 
-![Dashboard](docs/screenshots/dashboard.png)
+![Expenses dashboard](docs/screenshots/Expenses.PNG)
 
-| Review a receipt | Reports | Mobile |
+| Sign in | Reports | Activity log |
 | --- | --- | --- |
-| ![Review panel](docs/screenshots/review.png) | ![Reports](docs/screenshots/reports.png) | ![Mobile app](docs/screenshots/mobile.png) |
+| ![Sign in page](docs/screenshots/Login.PNG) | ![Reports page](docs/screenshots/Reports.PNG) | ![Activity log](docs/screenshots/Activity.PNG)  |
 
 ## Features
 
