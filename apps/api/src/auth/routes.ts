@@ -9,8 +9,8 @@ import { requireAuth, requireRole } from "./guards.js";
 
 const dummyHash = await hashPassword("not-a-real-password");
 
-export async function authRoutes(app: FastifyInstance) {
-  app.post("/auth/signup", async (req, reply) => {
+export async function authRoutes(app: FastifyInstance) { const limited = { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } };
+  app.post("/auth/signup", limited, async (req, reply) => {
     const body = signupSchema.safeParse(req.body);
     if (!body.success) return reply.code(400).send(body.error.issues);
     const passwordHash = await hashPassword(body.data.password);
@@ -30,7 +30,7 @@ export async function authRoutes(app: FastifyInstance) {
     return reply.code(201).send(tokens);
   });
 
-  app.post("/auth/login", async (req, reply) => {
+  app.post("/auth/login", limited, async (req, reply) => {
     const body = loginSchema.safeParse(req.body);
     if (!body.success) return reply.code(400).send(body.error.issues);
 

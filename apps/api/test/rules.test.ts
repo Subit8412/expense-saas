@@ -79,3 +79,14 @@ describe("billing webhook", () => {
     expect(res.statusCode).toBe(401);
   });
 });
+
+describe("login rate limit", () => {
+  it("blocks the eleventh attempt from one address", async () => {
+    const attempt = () => app.inject({
+      method: "POST", url: "/auth/login", remoteAddress: "10.0.0.9",
+      payload: { email: "nobody@test.com", password },
+    });
+    for (let i = 0; i < 10; i++) expect((await attempt()).statusCode).toBe(401);
+    expect((await attempt()).statusCode).toBe(429);
+  });
+});

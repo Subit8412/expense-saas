@@ -22,7 +22,7 @@ export function refresh() {
 
 export async function login(email: string, password: string) {
   const res = await post("/auth/web/login", { email, password });
-  if (!res.ok) throw new Error(res.status === 401 ? "Wrong email or password." : "Can't reach the server. Try again shortly.");
+  if (!res.ok) throw new Error(res.status === 429 ? "Too many attempts. Wait a minute." : res.status === 401 ? "Wrong email or password." : "Can't reach the server. Try again shortly.");
   token = (await res.json()).accessToken;
 }
 

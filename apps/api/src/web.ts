@@ -17,7 +17,7 @@ export async function webRoutes(app: FastifyInstance) {
   for (const name of ["login", "refresh", "logout"]) {
     app.post(`/auth/web/${name}`, async (req, reply) => {
       const payload = name === "login" ? (req.body as object) : { refreshToken: req.cookies.rt ?? "" };
-      const res = await app.inject({ method: "POST", url: `/auth/${name}`, payload });
+      const res = await app.inject({ method: "POST", url: `/auth/${name}`, remoteAddress: req.ip, payload });
       if (name === "logout" || res.statusCode !== 200) {
         if (name !== "login") reply.clearCookie("rt", cookie);
         return reply.code(name === "logout" ? 204 : res.statusCode).send();
