@@ -1,15 +1,4 @@
-import Fastify from "fastify";
-import cookie from "@fastify/cookie";
-import { authRoutes } from "./auth/routes.js";
-import { expenseRoutes } from "./expenses/routes.js";
-import { webRoutes } from "./web.js"; import { receiptRoutes } from "./receipts.js"; import { ocrRoutes } from "./ocr.js"; import { analyticsRoutes } from "./analytics.js"; import { billingRoutes } from "./billing.js";
+import { buildApp } from "./app.js";
 
-const app = Fastify({ logger: true });
-
-app.get("/health", async () => ({ ok: true }));
-await app.register(cookie);
-await app.register(authRoutes);
-await app.register(expenseRoutes);
-await app.register(webRoutes); await app.register(receiptRoutes); await app.register(ocrRoutes); await app.register(analyticsRoutes); await app.register(billingRoutes);
-
+const app = await buildApp({ logger: true });
 await app.listen({ port: 3000, host: "0.0.0.0" });

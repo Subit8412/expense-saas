@@ -1,5 +1,5 @@
 import { defineConfig } from "drizzle-kit";
-process.loadEnvFile();
+try { process.loadEnvFile(); } catch {}
 
 export default defineConfig({
   dialect: "postgresql",
