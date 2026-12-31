@@ -86,7 +86,6 @@ Covers tenant isolation, approval rules, refresh token reuse and forged webhooks
 ## Known limitations
 
 - Not deployed yet
-- No rate limiting, and signup is open
 - Tenant isolation is enforced in application code, without database row-level security
 - The OCR worker runs inside the API process
 - Lists show the latest 100 records
